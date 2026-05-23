@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>Formulación y Dosificación de Plaguicidas — Serviplagas</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    :root {
+      --primary: #1a5632;
+      --primary-light: #2a7a48;
+      --accent: #f0a500;
+      --bg: #f5f7f5;
+      --card: #ffffff;
+      --text: #222;
+      --text-light: #555;
+      --danger: #c0392b;
+      --success: #27ae60;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; }
+
+    /* Header */
+    .header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,.15);
+    }
+    .header img { height: 56px; width: 56px; object-fit: contain; border-radius: 6px; background: #fff; padding: 2px; }
+    .header-text h1 { font-size: 15px; font-weight: 700; line-height: 1.2; }
+    .header-text p { font-size: 11px; opacity: .85; }
+
+    /* Progress */
+    .progress-bar { height: 4px; background: rgba(255,255,255,.2); }
+    .progress-fill { height: 100%; background: var(--accent); transition: width .4s ease; }
+
+    /* Slides */
+    .slide-container { flex: 1; padding: 16px; display: flex; flex-direction: column; }
+    .slide { display: none; flex-direction: column; gap: 14px; animation: fadeIn .3s ease; }
+    .slide.active { display: flex; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .slide-number { font-size: 11px; color: var(--primary); font-weight: 600; text-transform: uppercase; letter-spacing: .5px; }
+    .slide h2 { font-size: 20px; color: var(--primary); line-height: 1.3; }
+    .slide h3 { font-size: 16px; color: var(--primary-light); margin-top: 4px; }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    }
+    .card p, .card li { font-size: 14px; line-height: 1.6; color: var(--text-light); }
+    .card ul { padding-left: 18px; display: flex; flex-direction: column; gap: 6px; }
+    .card li::marker { color: var(--primary); }
+
+    .callout {
+      background: #fff8e1;
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 12px 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: #6d5600;
+    }
+    .callout.danger { background: #fdecea; border-color: var(--danger); color: #7a1a10; }
+    .callout.success { background: #e8f5e9; border-color: var(--success); color: #1b5e20; }
+    .callout strong { display: block; margin-bottom: 4px; }
+
+    .module-img { width: 100%; border-radius: 12px; margin-bottom: 12px; }
+
+    .step-list { display: flex; flex-direction: column; gap: 8px; }
+    .step {
+      display: flex; gap: 12px; align-items: flex-start;
+      background: var(--card); border-radius: 10px; padding: 12px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.06);
+    }
+    .step-num {
+      min-width: 28px; height: 28px; border-radius: 50%;
+      background: var(--primary); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; flex-shrink: 0;
+    }
+    .step p { font-size: 14px; line-height: 1.5; color: var(--text-light); }
+
+    /* Navigation */
+    .nav {
+      padding: 12px 16px 20px;
+      display: flex; gap: 10px;
+      background: var(--bg);
+      position: sticky; bottom: 0;
+    }
+    .nav button {
+      flex: 1; padding: 14px; border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-back { background: #e8e8e8; color: var(--text); }
+    .btn-next { background: var(--primary); color: #fff; }
+    .btn-next:active { background: var(--primary-light); transform: scale(.98); }
+    .btn-back:disabled, .btn-next:disabled { opacity: .4; pointer-events: none; }
+
+    /* Quiz */
+    .quiz-question { margin-bottom: 16px; }
+    .quiz-question p { font-size: 15px; font-weight: 600; margin-bottom: 10px; line-height: 1.4; }
+    .quiz-option {
+      display: block; width: 100%; text-align: left;
+      padding: 12px 14px; margin-bottom: 8px;
+      background: var(--card); border: 2px solid #e0e0e0;
+      border-radius: 10px; font-size: 14px; cursor: pointer;
+      transition: all .2s; line-height: 1.4;
+    }
+    .quiz-option:active { transform: scale(.98); }
+    .quiz-option.selected { border-color: var(--primary); background: #e8f5e9; }
+    .quiz-option.correct { border-color: var(--success); background: #e8f5e9; }
+    .quiz-option.wrong { border-color: var(--danger); background: #fdecea; }
+
+    /* Form */
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: var(--text); }
+    .form-group input {
+      width: 100%; padding: 12px 14px; border: 2px solid #ddd;
+      border-radius: 10px; font-size: 15px; outline: none;
+      transition: border-color .2s;
+    }
+    .form-group input:focus { border-color: var(--primary); }
+
+    .btn-full {
+      width: 100%; padding: 15px; border: none; border-radius: 12px;
+      font-size: 16px; font-weight: 700; cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:active { background: var(--primary-light); }
+    .btn-accent { background: var(--accent); color: #fff; margin-top: 10px; }
+
+    .result-box {
+      text-align: center;
+      padding: 20px;
+    }
+    .result-box .score { font-size: 48px; font-weight: 800; color: var(--primary); }
+    .result-box .score-label { font-size: 14px; color: var(--text-light); margin-top: 4px; }
+
+    /* Certificate preview */
+    .cert-preview {
+      background: #fff;
+      border: 3px solid var(--primary);
+      border-radius: 12px;
+      padding: 24px 16px;
+      text-align: center;
+      margin: 10px 0;
+    }
+    .cert-preview h3 { color: var(--primary); font-size: 18px; margin-bottom: 6px; }
+    .cert-preview .cert-name { font-size: 22px; font-weight: 800; color: var(--primary); margin: 12px 0; }
+    .cert-preview p { font-size: 12px; color: var(--text-light); line-height: 1.5; }
+
+    .hidden { display: none !important; }
+
+    /* Welcome screen */
+    .welcome {
+      text-align: center;
+      padding: 20px 0;
+    }
+    .welcome img { width: 150px; height: 150px; object-fit: contain; margin-bottom: 16px; }
+    .welcome h2 { font-size: 22px; color: var(--primary); margin-bottom: 8px; }
+    .welcome p { font-size: 14px; color: var(--text-light); line-height: 1.6; }
+    .feature-list { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; text-align: left; }
+    .feature-item { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-light); }
+    .feature-icon { width: 32px; height: 32px; border-radius: 8px; background: #e8f5e9; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <img src="logo.png" alt="Serviplagas">
+      <div class="header-text">
+        <h1>Formulación y Dosificación de Plaguicidas</h1>
+        <p>Serviplagas — Capacitación técnica</p>
+      </div>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="progress" style="width: 0%"></div></div>
+
+    <div class="slide-container" id="slideContainer">
+      <!-- SLIDE 0: Welcome -->
+      <div class="slide active" data-slide="0">
+        <div class="welcome">
+          <img src="logo.png" alt="Serviplagas">
+          <h2>Formulación y Dosificación de Plaguicidas</h2>
+          <p>Capacitación para técnicos de Serviplagas.</p>
+        </div>
+        <div class="card">
+          <div class="feature-list">
+            <div class="feature-item"><div class="feature-icon">📋</div> 6 módulos cortos</div>
+            <div class="feature-item"><div class="feature-icon">📝</div> Quiz final</div>
+            <div class="feature-item"><div class="feature-icon">🏆</div> Certificado en PDF</div>
+          </div>
+        </div>
+        <div class="callout">
+          <strong>⏱️ Duración: 10–15 minutos</strong>
+          Lee con atención cada módulo y al final aprueba el quiz para obtener tu certificado.
+        </div>
+      </div>
+
+      <!-- SLIDE 1: Módulo 1 -->
+      <div class="slide" data-slide="1">
+        <span class="slide-number">Módulo 1 de 6</span>
+        <h2>¿Qué es una formulación de plaguicidas?</h2>
+        <img src="modulo1.jpeg" alt="Módulo 1" class="module-img">
+        <div class="card">
+          <p>Una <strong>formulación</strong> es una mezcla diseñada para aplicar un <strong>ingrediente activo</strong> de manera eficiente y segura, con el fin de combatir plagas.</p>
+        </div>
+        <h3>Lo importante</h3>
+        <div class="card">
+          <ul>
+            <li>Es el <strong>producto terminado y listo para usar</strong></li>
+            <li>No es solo el químico puro: incluye otros componentes</li>
+            <li>Esos componentes mejoran su <strong>efectividad, estabilidad y facilidad de manejo</strong></li>
+          </ul>
+        </div>
+        <div class="callout success">
+          <strong>✅ En pocas palabras</strong>
+          Formulación = ingrediente activo + componentes que lo hacen seguro y fácil de aplicar.
+        </div>
+      </div>
+
+      <!-- SLIDE 2: Módulo 2 -->
+      <div class="slide" data-slide="2">
+        <span class="slide-number">Módulo 2 de 6</span>
+        <h2>Componentes principales de una formulación</h2>
+        <img src="modulo2.jpeg" alt="Módulo 2" class="module-img">
+
+        <div class="card">
+          <ul>
+            <li><strong>Ingrediente Activo (IA):</strong> es el químico principal que controla, repele o destruye la plaga. Debe ser eficaz, selectivo, estable y compatible con el entorno.</li>
+            <li><strong>Solventes:</strong> disuelven el ingrediente activo para mezclarlo de forma uniforme. Mejoran la estabilidad y la penetración. Ej: agua, aceites minerales.</li>
+            <li><strong>Diluyentes:</strong> reducen la concentración del IA a un nivel seguro y manejable. El más usado es el agua.</li>
+            <li><strong>Tensioactivos (surfactantes):</strong> bajan la tensión superficial para una mejor cobertura y adherencia sobre hojas o suelos.</li>
+            <li><strong>Estabilizantes:</strong> evitan que la luz, el calor o la humedad dañen el producto con el tiempo.</li>
+            <li><strong>Aditivos especiales:</strong> controlan la liberación, mejoran la adherencia, reducen olores o añaden colorantes para ver las zonas tratadas.</li>
+          </ul>
+        </div>
+        <div class="callout">
+          <strong>💡 Recuerda</strong>
+          El ingrediente activo es el que mata la plaga; los demás componentes lo hacen seguro, estable y fácil de aplicar.
+        </div>
+      </div>
+
+      <!-- SLIDE 3: Módulo 3 -->
+      <div class="slide" data-slide="3">
+        <span class="slide-number">Módulo 3 de 6</span>
+        <h2>Tipos de formulaciones</h2>
+        <img src="modulo3.jpeg" alt="Módulo 3" class="module-img">
+
+        <div class="card">
+          <ul>
+            <li><strong>Polvos Mojables (WP):</strong> polvos finos que se mezclan con agua. Fáciles de almacenar, pero se pueden inhalar al hacer polvo.</li>
+            <li><strong>Concentrados Emulsionables (EC):</strong> líquidos que forman emulsión con agua. Buena penetración en las superficies.</li>
+            <li><strong>Suspensiones Concentradas (SC):</strong> partículas finas en un líquido. No requieren solventes volátiles ni tóxicos.</li>
+            <li><strong>Granulados (GR):</strong> se aplican secos y directos sobre el suelo. Ideales para áreas grandes.</li>
+            <li><strong>Aerosoles:</strong> dan cobertura uniforme en interiores o zonas de difícil acceso.</li>
+          </ul>
+        </div>
+        <div class="callout success">
+          <strong>🔬 Innovaciones</strong>
+          Nanotecnología, opciones biodegradables y sistemas de liberación controlada para proteger por más tiempo con menos aplicaciones.
+        </div>
+      </div>
+
+      <!-- SLIDE 4: Módulo 4 -->
+      <div class="slide" data-slide="4">
+        <span class="slide-number">Módulo 4 de 6</span>
+        <h2>Cómo elegir la formulación adecuada</h2>
+        <img src="modulo4.jpeg" alt="Módulo 4" class="module-img">
+
+        <h3>Criterios clave</h3>
+        <div class="step-list">
+          <div class="step"><div class="step-num">1</div><p><strong>La plaga y el entorno:</strong> identificar la especie y su ciclo de vida; considerar el cultivo, el clima y el suelo.</p></div>
+          <div class="step"><div class="step-num">2</div><p><strong>Modo de aplicación:</strong> según los equipos disponibles (pulverizadores) y la facilidad de manejo.</p></div>
+          <div class="step"><div class="step-num">3</div><p><strong>Seguridad:</strong> evaluar la toxicidad y el riesgo de deriva (que el aire lleve el producto a personas o animales).</p></div>
+          <div class="step"><div class="step-num">4</div><p><strong>Impacto ambiental y legal:</strong> preferir productos biodegradables y cumplir las normas locales.</p></div>
+        </div>
+        <div class="callout danger">
+          <strong>⚠️ Riesgo de deriva</strong>
+          La deriva es el peligro de que el aire arrastre el producto hacia personas, animales o cultivos que no son el objetivo.
+        </div>
+      </div>
+
+      <!-- SLIDE 5: Módulo 5 -->
+      <div class="slide" data-slide="5">
+        <span class="slide-number">Módulo 5 de 6</span>
+        <h2>Etiquetas y Fichas Técnicas</h2>
+        <img src="modulo5.jpeg" alt="Módulo 5" class="module-img">
+
+        <div class="card">
+          <p>El uso seguro empieza por <strong>leer la documentación del producto</strong>.</p>
+        </div>
+
+        <h3>La etiqueta incluye</h3>
+        <div class="card">
+          <ul>
+            <li>Nombre comercial e ingredientes activos</li>
+            <li>Instrucciones de aplicación recomendadas</li>
+            <li>Lista de plagas que controla</li>
+            <li>Advertencias de peligro</li>
+            <li>Medidas de primeros auxilios</li>
+            <li>Indicaciones para un almacenamiento seguro</li>
+          </ul>
+        </div>
+
+        <h3>La ficha técnica</h3>
+        <div class="card">
+          <ul>
+            <li>Es para usuarios directos (técnicos, agricultores)</li>
+            <li>Describe a fondo las características químicas, el uso correcto y la eficacia real del producto</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- SLIDE 6: Módulo 6 -->
+      <div class="slide" data-slide="6">
+        <span class="slide-number">Módulo 6 de 6</span>
+        <h2>Prevención de Riesgos y Aspectos Legales</h2>
+        <img src="modulo6.jpeg" alt="Módulo 6" class="module-img">
+
+        <h3>Riesgos de intoxicación</h3>
+        <div class="card">
+          <p>Algunos plaguicidas (como los <strong>organofosforados</strong>) pueden inhibir gravemente la colinesterasa y provocar síntomas como:</p>
+          <ul>
+            <li>Visión borrosa y dolor de cabeza</li>
+            <li>Náuseas y temblores musculares</li>
+            <li>Convulsiones y, en casos extremos, la muerte</li>
+          </ul>
+        </div>
+        <div class="callout danger">
+          <strong>⚠️ Precaución</strong>
+          Evita afectar organismos naturales como abejas o peces. En una emergencia médica se usan antídotos de soporte como la Atropina.
+        </div>
+
+        <h3>Aspectos legales</h3>
+        <div class="card">
+          <p>En Colombia, el <strong>Decreto 1843 de 1991</strong> regula el manejo de plaguicidas y exige que solo un <strong>aplicador de plaguicidas capacitado y autorizado</strong> realice estas tareas, para proteger el medio ambiente y la salud humana.</p>
+        </div>
+      </div>
+
+      <!-- SLIDE 7: Quiz -->
+      <div class="slide" data-slide="7">
+        <span class="slide-number">Evaluación</span>
+        <h2>Quiz de Conocimiento</h2>
+        <p style="font-size:14px;color:var(--text-light);margin-bottom:4px;">Responde las 6 preguntas. Necesitas 5/6 para aprobar.</p>
+
+        <div class="card">
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Nombre completo <span style="color:var(--danger);">*</span></label>
+            <input type="text" id="quizName" placeholder="Escribe tus nombres y apellidos completos" autocomplete="name">
+            <p style="font-size:12px;color:var(--text-light);margin-top:6px;">Obligatorio. Sirve para registrar quién realizó la capacitación y para emitir tu certificado.</p>
+          </div>
+        </div>
+
+        <div id="quizContainer"></div>
+      </div>
+
+      <!-- SLIDE 8: Results -->
+      <div class="slide" data-slide="8">
+        <span class="slide-number">Resultados</span>
+        <h2>Resultado de la Evaluación</h2>
+
+        <div class="card result-box">
+          <div class="score" id="scoreValue">0/6</div>
+          <div class="score-label">Respuestas correctas</div>
+        </div>
+
+        <div id="resultMessage"></div>
+
+        <div id="certSection">
+          <h3 style="margin-top:10px;">Obtener Certificado</h3>
+          <div class="card" style="margin-top:8px;">
+            <div class="form-group" style="margin-bottom:10px;">
+              <label>Nombre completo <span style="color:var(--danger);">*</span></label>
+              <input type="text" id="fullName" placeholder="Escribe tus nombres y apellidos completos" autocomplete="name">
+              <p style="font-size:12px;color:var(--text-light);margin-top:6px;">Verifica que tu nombre completo esté bien escrito; así aparecerá en el certificado.</p>
+            </div>
+            <button class="btn-full btn-primary" onclick="generateCertificate()">Descargar Certificado PDF</button>
+          </div>
+          <div class="callout">
+            <strong>📩 Importante</strong>
+            Este certificado debe ser enviado como comprobante de la realización exitosa de su capacitación.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav">
+      <button class="btn-back" id="btnBack" onclick="prevSlide()" disabled>← Atrás</button>
+      <button class="btn-next" id="btnNext" onclick="nextSlide()">Comenzar →</button>
+    </div>
+  </div>
+
+  <script>
+    // ── State ──
+    let currentSlide = 0;
+    const totalSlides = 9; // 0-8
+    const totalContent = 7; // 0-6 are content, 7=quiz, 8=results
+    const totalQuestions = 6;
+    const passingScore = 5;
+    let quizAnswers = {};
+    let quizScore = 0;
+    let quizSubmitted = false;
+    let userName = '';
+
+    // ── Logo embebido (Base64) — funciona sin conexion y al abrir el archivo localmente ──
+    const LOGO_W = 940, LOGO_H = 300;
+    const LOGO_DATA_URL = 'data:image/png;base64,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';
+
+    // ── Quiz Data (1 pregunta por módulo) ──
+    const quizQuestions = [
+      {
+        q: "¿Qué es una formulación de plaguicidas?",
+        opts: [
+          "El producto terminado y listo para usar que mezcla un ingrediente activo con otros componentes",
+          "Únicamente el ingrediente activo químico puro",
+          "Una plaga que se debe controlar",
+          "El envase vacío del producto"
+        ],
+        answer: 0
+      },
+      {
+        q: "¿Cuál es el componente responsable de controlar o destruir la plaga?",
+        opts: [
+          "El solvente",
+          "El diluyente",
+          "El ingrediente activo (IA)",
+          "El colorante"
+        ],
+        answer: 2
+      },
+      {
+        q: "¿Qué tipo de formulación se aplica seca y directa sobre el suelo, ideal para áreas grandes?",
+        opts: [
+          "Concentrados Emulsionables (EC)",
+          "Granulados (GR)",
+          "Aerosoles",
+          "Polvos Mojables (WP)"
+        ],
+        answer: 1
+      },
+      {
+        q: "Al elegir una formulación, ¿qué se debe hacer primero respecto a la plaga?",
+        opts: [
+          "Aplicar el producto más fuerte que haya disponible",
+          "Ignorar el clima y el tipo de suelo",
+          "Usar siempre la misma formulación para todo",
+          "Identificar con precisión la especie y su ciclo de vida"
+        ],
+        answer: 3
+      },
+      {
+        q: "¿Dónde se encuentran las advertencias de peligro y las medidas de primeros auxilios del producto?",
+        opts: [
+          "En la etiqueta del producto",
+          "En la factura de compra",
+          "En la orden de trabajo",
+          "No están escritas en ningún lado"
+        ],
+        answer: 0
+      },
+      {
+        q: "Según el Decreto 1843 de 1991 en Colombia, ¿quién puede manejar y aplicar plaguicidas?",
+        opts: [
+          "Cualquier persona, sin necesidad de capacitación",
+          "Únicamente un aplicador de plaguicidas capacitado y autorizado",
+          "Solo el dueño del cultivo",
+          "Nadie, su uso está totalmente prohibido"
+        ],
+        answer: 1
+      }
+    ];
+
+    // ── Render Quiz ──
+    function renderQuiz() {
+      const container = document.getElementById('quizContainer');
+      // Shuffle options for each question
+      quizQuestions.forEach(q => {
+        const indices = q.opts.map((_, i) => i);
+        for (let i = indices.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [indices[i], indices[j]] = [indices[j], indices[i]];
+        }
+        q.opts = indices.map(i => q.opts[i]);
+        q.answer = indices.indexOf(q.answer);
+      });
+      container.innerHTML = quizQuestions.map((q, i) => `
+        <div class="quiz-question" id="qq${i}">
+          <p>${i + 1}. ${q.q}</p>
+          ${q.opts.map((opt, j) => `
+            <button class="quiz-option" data-q="${i}" data-opt="${j}" onclick="selectOption(${i}, ${j})">${opt}</button>
+          `).join('')}
+        </div>
+      `).join('');
+    }
+
+    function selectOption(qIndex, optIndex) {
+      if (quizSubmitted) return;
+      quizAnswers[qIndex] = optIndex;
+      // Visual feedback
+      document.querySelectorAll(`#qq${qIndex} .quiz-option`).forEach((btn, j) => {
+        btn.classList.toggle('selected', j === optIndex);
+      });
+    }
+
+    function submitQuiz() {
+      const nameVal = document.getElementById('quizName').value.trim();
+      if (nameVal.split(/\s+/).filter(Boolean).length < 2) {
+        alert('Por favor ingrese su nombre completo (nombres y apellidos) antes de enviar.');
+        document.getElementById('quizName').focus();
+        return false;
+      }
+      if (Object.keys(quizAnswers).length < quizQuestions.length) {
+        alert('Por favor responda todas las preguntas antes de continuar.');
+        return false;
+      }
+      userName = capitalizeName(nameVal);
+      quizSubmitted = true;
+      quizScore = 0;
+
+      quizQuestions.forEach((q, i) => {
+        const btns = document.querySelectorAll(`#qq${i} .quiz-option`);
+        btns.forEach((btn, j) => {
+          btn.style.pointerEvents = 'none';
+          if (j === q.answer) btn.classList.add('correct');
+          if (quizAnswers[i] === j && j !== q.answer) btn.classList.add('wrong');
+        });
+        if (quizAnswers[i] === q.answer) quizScore++;
+      });
+
+      return true;
+    }
+
+    function showResults() {
+      document.getElementById('scoreValue').textContent = `${quizScore}/${totalQuestions}`;
+      document.getElementById('fullName').value = userName;
+      const msgEl = document.getElementById('resultMessage');
+      const certSection = document.getElementById('certSection');
+
+      if (quizScore >= passingScore) {
+        msgEl.innerHTML = `<div class="callout success"><strong>🎉 ¡Felicidades!</strong>Ha aprobado la evaluación satisfactoriamente. Puede descargar su certificado a continuación.</div>`;
+        certSection.classList.remove('hidden');
+      } else {
+        msgEl.innerHTML = `<div class="callout danger"><strong>⚠️ No alcanzó el puntaje mínimo</strong>Necesita al menos ${passingScore}/${totalQuestions} para aprobar. Revise los módulos y vuelva a intentarlo.</div>`;
+        certSection.classList.add('hidden');
+      }
+    }
+
+    // ── Navigation ──
+    function updateSlide() {
+      document.querySelectorAll('.slide').forEach(s => s.classList.remove('active'));
+      document.querySelector(`[data-slide="${currentSlide}"]`).classList.add('active');
+
+      const pct = currentSlide === 0 ? 0 : Math.round((currentSlide / (totalSlides - 1)) * 100);
+      document.getElementById('progress').style.width = pct + '%';
+
+      const btnBack = document.getElementById('btnBack');
+      const btnNext = document.getElementById('btnNext');
+
+      btnBack.disabled = currentSlide === 0;
+
+      if (currentSlide === 0) {
+        btnNext.textContent = 'Comenzar →';
+      } else if (currentSlide < 7) {
+        btnNext.textContent = 'Siguiente →';
+      } else if (currentSlide === 7) {
+        btnNext.textContent = 'Enviar respuestas →';
+      } else {
+        btnNext.classList.add('hidden');
+      }
+      if (currentSlide < 8) btnNext.classList.remove('hidden');
+
+      // Scroll to top
+      document.querySelector('.slide-container').scrollTop = 0;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function nextSlide() {
+      if (currentSlide === 7) {
+        if (!submitQuiz()) return;
+        currentSlide = 8;
+        showResults();
+        sendResultsByEmail();
+        updateSlide();
+        return;
+      }
+      if (currentSlide < totalSlides - 1) {
+        currentSlide++;
+        updateSlide();
+      }
+    }
+
+    function prevSlide() {
+      if (currentSlide === 8) {
+        // Don't go back from results
+        return;
+      }
+      if (currentSlide > 0) {
+        currentSlide--;
+        updateSlide();
+      }
+    }
+
+    // ── Capitalize Name ──
+    function capitalizeName(name) {
+      return name.trim().split(/\s+/).map(w =>
+        w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()
+      ).join(' ');
+    }
+
+    // ── Send Email via FormSubmit ──
+    function sendResultsByEmail() {
+      const answers = quizQuestions.map((q, i) => {
+        const selected = quizAnswers[i];
+        const isCorrect = selected === q.answer;
+        return `P${i+1}: ${q.q}\nRespuesta: ${q.opts[selected]} ${isCorrect ? '✓' : '✗ (Correcta: ' + q.opts[q.answer] + ')'}`;
+      }).join('\n\n');
+
+      const aprobado = quizScore >= passingScore ? 'APROBÓ' : 'NO APROBÓ';
+      const body = `RESULTADOS - FORMULACIÓN Y DOSIFICACIÓN DE PLAGUICIDAS\n\nNombre: ${userName}\nResultado: ${aprobado}\nPuntaje: ${quizScore}/${totalQuestions}\nFecha: ${new Date().toLocaleDateString('es-CO')}\n\n${answers}`;
+
+      // Use FormSubmit.co for serverless email
+      const formData = new FormData();
+      formData.append('_subject', `Capacitación Plaguicidas - ${userName} - ${quizScore}/${totalQuestions} (${aprobado})`);
+      formData.append('message', body);
+      formData.append('_captcha', 'false');
+      formData.append('_template', 'box');
+
+      fetch('https://formsubmit.co/ajax/informes.serviplagas@gmail.com', {
+        method: 'POST',
+        body: formData
+      }).catch(() => {
+        // Silent fail — fallback is certificate download
+      });
+    }
+
+    // ── Generate PDF Certificate ──
+    function generateCertificate() {
+      const nameInput = document.getElementById('fullName').value;
+      if (nameInput.trim().split(/\s+/).filter(Boolean).length < 2) {
+        alert('Por favor ingrese su nombre completo (nombres y apellidos).');
+        return;
+      }
+
+      const name = capitalizeName(nameInput);
+      // El logo va embebido en el archivo: siempre aparece en el certificado.
+      buildCertPDF(name, LOGO_DATA_URL, LOGO_W, LOGO_H);
+    }
+
+    function buildCertPDF(name, logoData, imgW, imgH) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'letter' });
+      const w = doc.internal.pageSize.getWidth();
+      const h = doc.internal.pageSize.getHeight();
+
+      // Border
+      doc.setDrawColor(26, 86, 50);
+      doc.setLineWidth(2);
+      doc.rect(10, 10, w - 20, h - 20);
+      doc.setLineWidth(0.5);
+      doc.rect(14, 14, w - 28, h - 28);
+
+      // Decorative corners
+      doc.setFillColor(26, 86, 50);
+      const cornerSize = 8;
+      // Top-left
+      doc.rect(10, 10, cornerSize, 2, 'F');
+      doc.rect(10, 10, 2, cornerSize, 'F');
+      // Top-right
+      doc.rect(w - 10 - cornerSize, 10, cornerSize, 2, 'F');
+      doc.rect(w - 12, 10, 2, cornerSize, 'F');
+      // Bottom-left
+      doc.rect(10, h - 12, cornerSize, 2, 'F');
+      doc.rect(10, h - 10 - cornerSize, 2, cornerSize, 'F');
+      // Bottom-right
+      doc.rect(w - 10 - cornerSize, h - 12, cornerSize, 2, 'F');
+      doc.rect(w - 12, h - 10 - cornerSize, 2, cornerSize, 'F');
+
+      // Logo at the top
+      if (logoData) {
+        const maxH = 24;
+        const ratio = imgW / imgH;
+        const logoW = maxH * ratio;
+        doc.addImage(logoData, 'PNG', w / 2 - logoW / 2, 22, logoW, maxH);
+      }
+
+      // Header
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(14);
+      doc.setTextColor(26, 86, 50);
+      doc.text('SERVIPLAGAS', w / 2, 55, { align: 'center' });
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(10);
+      doc.setTextColor(100);
+      doc.text('Control Integrado de Plagas', w / 2, 61, { align: 'center' });
+
+      // Line separator
+      doc.setDrawColor(240, 165, 0);
+      doc.setLineWidth(1);
+      doc.line(w / 2 - 40, 66, w / 2 + 40, 66);
+
+      // Title
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(28);
+      doc.setTextColor(26, 86, 50);
+      doc.text('CERTIFICADO', w / 2, 84, { align: 'center' });
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(12);
+      doc.setTextColor(80);
+      doc.text('Se otorga el presente certificado a:', w / 2, 95, { align: 'center' });
+
+      // Name
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(26);
+      doc.setTextColor(26, 86, 50);
+      doc.text(name, w / 2, 111, { align: 'center' });
+
+      // Decorative line under name
+      const nameWidth = doc.getTextWidth(name);
+      doc.setDrawColor(240, 165, 0);
+      doc.setLineWidth(0.5);
+      doc.line(w / 2 - nameWidth / 2 - 5, 115, w / 2 + nameWidth / 2 + 5, 115);
+
+      // Body text
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(11);
+      doc.setTextColor(80);
+      const bodyLines = [
+        'Por haber completado satisfactoriamente la capacitación en',
+        'Formulación y Dosificación de Plaguicidas de Serviplagas.',
+      ];
+      bodyLines.forEach((line, i) => {
+        doc.text(line, w / 2, 127 + (i * 7), { align: 'center' });
+      });
+
+      // Score + Date
+      const fecha = new Date().toLocaleDateString('es-CO', {
+        year: 'numeric', month: 'long', day: 'numeric'
+      });
+      doc.setFontSize(10);
+      doc.setTextColor(100);
+      doc.text(`Puntaje obtenido: ${quizScore}/${totalQuestions}`, w / 2, 150, { align: 'center' });
+      doc.text(`Fecha de expedición: ${fecha}`, w / 2, 157, { align: 'center' });
+
+      // Footer note
+      doc.setFont('helvetica', 'italic');
+      doc.setFontSize(9);
+      doc.setTextColor(120);
+      doc.text('Documento válido como comprobante de la realización exitosa de la capacitación.', w / 2, h - 24, { align: 'center' });
+
+      // Also append name to the email
+      const formData = new FormData();
+      formData.append('_subject', `Certificado Plaguicidas - ${name} - ${quizScore}/${totalQuestions}`);
+      formData.append('message', `CERTIFICADO GENERADO\n\nCapacitación: Formulación y Dosificación de Plaguicidas\nNombre: ${name}\nPuntaje: ${quizScore}/${totalQuestions}\nFecha: ${fecha}`);
+      formData.append('_captcha', 'false');
+      formData.append('_template', 'box');
+
+      fetch('https://formsubmit.co/ajax/informes.serviplagas@gmail.com', {
+        method: 'POST',
+        body: formData
+      }).catch(() => {});
+
+      // Save
+      doc.save(`Certificado_Plaguicidas_${name.replace(/\s+/g, '_')}.pdf`);
+    }
+
+    // ── Init ──
+    renderQuiz();
+    updateSlide();
+  </script>
+</body>
+</html>
